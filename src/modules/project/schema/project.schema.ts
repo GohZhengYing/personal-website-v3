@@ -1,30 +1,73 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document } from 'mongoose';
+import { HydratedDocument } from 'mongoose';
 
-export type ProjectDocument = Project & Document;
+export type ProjectDocument = HydratedDocument<Project>;
 
+@Schema({ _id: false })
+export class Skill {
+  @Prop({ default: '', trim: true })
+  skill: string;
+
+  @Prop({ default: '' })
+  image: string;
+}
+const SkillSchema = SchemaFactory.createForClass(Skill);
+
+@Schema({ _id: false })
+export class ProjectItem {
+  @Prop({ default: '', trim: true })
+  title: string;
+
+  @Prop({ default: '' })
+  body: string;
+
+  @Prop({ default: '' })
+  image: string;
+
+  @Prop({ default: '', trim: true })
+  link: string;
+
+  @Prop({ type: [String], default: [] })
+  skills: string[];
+}
+const ProjectItemSchema = SchemaFactory.createForClass(ProjectItem);
+
+@Schema({ _id: false })
+export class Contacts {
+  @Prop({ default: '', trim: true })
+  email: string;
+
+  @Prop({ default: '', trim: true })
+  linkedinUrl: string;
+
+  @Prop({ default: '', trim: true })
+  githubUrl: string;
+}
+const ContactsSchema = SchemaFactory.createForClass(Contacts);
+
+/** The site's content document: one per portfolio. */
 @Schema({ timestamps: true })
 export class Project {
-    @Prop({ required: true })
-    homePageHeader: string;
+  @Prop({ default: '' })
+  homePageHeader: string;
 
-    @Prop({ required: true })
-    homePageBody: string;
+  @Prop({ default: '' })
+  homePageBody: string;
 
-    @Prop({ required: true })
-    homePageImage: string;
+  @Prop({ default: '' })
+  homePageImage: string;
 
-    @Prop({ type: [{ skill: String, image: String }], required: true })
-    homePageSkills: { skill: String, image: String }[];
+  @Prop({ type: [SkillSchema], default: [] })
+  homePageSkills: Skill[];
 
-    @Prop({ type: [{ title: String, body: String, image: String, link: String, skills: [String] }], required: true })
-    projects: { title: String, body: String, image: String, link: String, skills: [String] }[];
+  @Prop({ type: [ProjectItemSchema], default: [] })
+  projects: ProjectItem[];
 
-    @Prop({ type: String, required: true })
-    aboutMe: String;
+  @Prop({ default: '' })
+  aboutMe: string;
 
-    @Prop({ type: { email: String, linkedinUrl: String, githubUrl: String }, required: true })
-    contacts: { email: String, linkedinUrl: String, githubUrl: String };
+  @Prop({ type: ContactsSchema, default: () => ({}) })
+  contacts: Contacts;
 }
 
 export const ProjectSchema = SchemaFactory.createForClass(Project);

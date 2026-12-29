@@ -1,41 +1,59 @@
+import { Logger, ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
-import * as express from 'express';
+
+const DEFAULT_ORIGINS = ['https://gohzhengying.netlify.app'];
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const config = app.get(ConfigService);
+  const logger = new Logger('Bootstrap');
 
-  // Body size limits (good for image uploads, base64, etc.)
-  app.use(express.json({ limit: '5mb' }));
-  app.use(express.urlencoded({ limit: '5mb', extended: true }));
+  // Images are stored inline as data URLs, so allow larger JSON bodies.
+  const bodyLimit = config.get<string>('BODY_LIMIT', '10mb');
+  app.useBodyParser('json', { limit: bodyLimit });
+  app.useBodyParser('urlencoded', { limit: bodyLimit, extended: true });
 
-  // CORS
+  // Trust the first proxy (Render/Railway/etc.) so rate limiting sees real client IPs.
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      transform: true,
+    }),
+  );
+
+  const allowedOrigins = new Set(
+    [
+      ...DEFAULT_ORIGINS,
+      ...(config.get<string>('FRONTEND_URL') ?? '').split(','),
+    ]
+      .map((o) => o.trim().replace(/\/+$/, ''))
+      .filter(Boolean),
+  );
+
   app.enableCors({
-  origin: (origin, callback) => {
-    console.log('CORS check, origin:', origin); // debug
+    origin: (origin, callback) => {
+      // Non-browser clients (curl, health checks) send no Origin header.
+      if (!origin || allowedOrigins.has(origin)) return callback(null, true);
+      callback(null, false);
+    },
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    maxAge: 86400,
+  });
 
-    // allow non-browser clients (Postman, curl)
-    if (!origin) return callback(null, true);
+  app.enableShutdownHooks();
 
-    // simple check: allow your frontend domain (including www)
-    if (
-      origin.startsWith('https://gohzhengying.netlify.app') ||
-      origin === process.env.FRONTEND_URL
-    ) {
-      return callback(null, true);
-    }
-
-    console.warn('CORS blocked for origin:', origin);
-    callback(new Error('Not allowed by CORS'));
-  },
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-});
-
-  const port = process.env.PORT || 3000;
-
-  // IMPORTANT: listen on 0.0.0.0 for cloud providers
+  const port = config.get<number>('PORT', 3000);
+  // Listen on 0.0.0.0 so cloud providers can route to the container.
   await app.listen(port, '0.0.0.0');
+  logger.log(`Server listening on port ${port}`);
+  logger.log(`CORS origins: ${[...allowedOrigins].join(', ')}`);
 }
-bootstrap();
+
+void bootstrap();

@@ -5,10 +5,10 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { Project, ProjectSchema } from './schema/project.schema';
 
 @Module({
-    imports: [
+  imports: [
     MongooseModule.forFeature([{ name: Project.name, schema: ProjectSchema }]),
   ],
   providers: [ProjectsService],
-  controllers: [ProjectController]
+  controllers: [ProjectController],
 })
 export class ProjectModule {}

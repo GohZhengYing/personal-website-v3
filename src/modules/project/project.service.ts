@@ -1,35 +1,45 @@
-// posts/posts.service.ts
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Injectable } from '@nestjs/common';
 import { Model } from 'mongoose';
+import { CreateProjectDto, UpdateProjectDto } from './dto/project.dto';
 import { Project, ProjectDocument } from './schema/project.schema';
 
 @Injectable()
 export class ProjectsService {
   constructor(
     @InjectModel(Project.name)
-    private projectModel: Model<ProjectDocument>,
+    private readonly projectModel: Model<ProjectDocument>,
   ) {}
 
-  create(data: Partial<Project>) {
-    console.log(data)
-    const project = new this.projectModel(data);
-    return project.save();
+  create(data: CreateProjectDto) {
+    return this.projectModel.create(data);
   }
 
   findAll() {
-    return this.projectModel.find().exec();
+    return this.projectModel.find().lean().exec();
   }
 
-  findOne(id: string) {
-    return this.projectModel.findById(id).exec();
+  async findOne(id: string) {
+    const project = await this.projectModel.findById(id).lean().exec();
+    if (!project) throw new NotFoundException('Project not found');
+    return project;
   }
 
-  update(id: string, data: Partial<Project>) {
-    return this.projectModel.findByIdAndUpdate(id, data, { new: true });
+  async update(id: string, data: UpdateProjectDto) {
+    const project = await this.projectModel
+      .findByIdAndUpdate(id, data, {
+        returnDocument: 'after',
+        runValidators: true,
+      })
+      .lean()
+      .exec();
+    if (!project) throw new NotFoundException('Project not found');
+    return project;
   }
 
-  delete(id: string) {
-    return this.projectModel.findByIdAndDelete(id);
+  async delete(id: string) {
+    const project = await this.projectModel.findByIdAndDelete(id).lean().exec();
+    if (!project) throw new NotFoundException('Project not found');
+    return { deleted: true };
   }
 }
