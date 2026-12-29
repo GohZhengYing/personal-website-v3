@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { HealthController } from './health.controller';
+import { ApkModule } from './modules/apk/apk.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ProjectModule } from './modules/project/project.module';
 import { UsersModule } from './modules/users/users.module';
@@ -21,6 +22,7 @@ import { UsersModule } from './modules/users/users.module';
     // Generous global limit; stricter limits are applied per route (e.g. login).
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     ProjectModule,
+    ApkModule,
     AuthModule,
     UsersModule,
   ],
