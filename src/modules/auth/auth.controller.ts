@@ -1,51 +1,23 @@
-import {
-  Body,
-  Controller,
-  Post,
-  HttpCode,
-  HttpStatus,
-  Get,
-} from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
-import { IsEmail, IsString, MinLength } from 'class-validator';
-
-/**
- * DTOs
- */
-
-class RegisterDto {
-  @IsEmail()
-  email: string;
-
-  @IsString()
-  @MinLength(6)
-  password: string;
-}
-
-class LoginDto {
-  @IsEmail()
-  email: string;
-
-  @IsString()
-  password: string;
-}
-
-/**
- * Controller
- */
+import { LoginDto, RegisterDto } from './dto/auth.dto';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  /** Disabled unless ALLOW_REGISTRATION=true, so strangers can't create editor accounts. */
   @Post('register')
-  async register(@Body() dto: RegisterDto) {
+  @Throttle({ default: { ttl: 60_000, limit: 3 } })
+  register(@Body() dto: RegisterDto) {
     return this.authService.register(dto.email, dto.password);
   }
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  async login(@Body() dto: LoginDto) {
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
+  login(@Body() dto: LoginDto) {
     return this.authService.login(dto.email, dto.password);
   }
 }

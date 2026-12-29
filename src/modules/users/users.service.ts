@@ -1,20 +1,24 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { User, UserDocument } from './schema/user.schema';
 import { Model } from 'mongoose';
+import { User, UserDocument } from './schema/user.schema';
 
 @Injectable()
 export class UsersService {
   constructor(
     @InjectModel(User.name)
-    private userModel: Model<UserDocument>
-  ){}
+    private readonly userModel: Model<UserDocument>,
+  ) {}
 
-async create({ email, password }: { email: string; password: string }) {
-  return this.userModel.create({ email, password });
-}
+  create(data: { email: string; password: string }) {
+    return this.userModel.create(data);
+  }
 
-    findByEmail(email) {
-return this.userModel.findOne({ email });
+  /** Exact match first (for accounts created before emails were normalised), then lowercase. */
+  async findByEmail(email: string) {
+    const trimmed = email.trim();
+    const user = await this.userModel.findOne({ email: trimmed }).exec();
+    if (user || trimmed === trimmed.toLowerCase()) return user;
+    return this.userModel.findOne({ email: trimmed.toLowerCase() }).exec();
   }
 }

@@ -1,19 +1,23 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, UseGuards, Req } from '@nestjs/common';
-import { ProjectsService } from './project.service';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Put,
+  UseGuards,
+} from '@nestjs/common';
+import { ParseObjectIdPipe } from '../../common/parse-object-id.pipe';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CreateProjectDto, UpdateProjectDto } from './dto/project.dto';
+import { ProjectsService } from './project.service';
 
 @Controller('project')
 export class ProjectController {
   constructor(private readonly projectsService: ProjectsService) {}
-
-@Post()
-@UseGuards(JwtAuthGuard)
-create(@Req() req, @Body() body) {
-  console.log('AUTH HEADER:', req.headers.authorization);
-  console.log('USER:', req.user);
-  return this.projectsService.create(body);
-}
-
 
   @Get()
   findAll() {
@@ -21,19 +25,29 @@ create(@Req() req, @Body() body) {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
+  findOne(@Param('id', ParseObjectIdPipe) id: string) {
     return this.projectsService.findOne(id);
   }
 
+  @Post()
   @UseGuards(JwtAuthGuard)
+  create(@Body() body: CreateProjectDto) {
+    return this.projectsService.create(body);
+  }
+
   @Put(':id')
-  update(@Param('id') id: string, @Body() body) {
+  @UseGuards(JwtAuthGuard)
+  update(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body() body: UpdateProjectDto,
+  ) {
     return this.projectsService.update(id, body);
   }
 
   @Delete(':id')
-  delete(@Param('id') id: string) {
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  delete(@Param('id', ParseObjectIdPipe) id: string) {
     return this.projectsService.delete(id);
   }
-
 }
