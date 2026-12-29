@@ -65,7 +65,7 @@
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.7.3",
-    "typescript-eslint": "^8.20.0"
+    "typescript-eslint": "^8.79.0"
   },
   "jest": {
     "moduleFileExtensions": [
@@ -83,5 +83,11 @@
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"
+  },
+  "overrides": {
+    "glob": "^15.0.19",
+    "test-exclude": {
+      "minimatch": "^11.0.30"
+    }
   }
 }
