@@ -52,6 +52,8 @@ async function bootstrap() {
   const port = config.get<number>('PORT', 3000);
   // Listen on 0.0.0.0 so cloud providers can route to the container.
   await app.listen(port, '0.0.0.0');
+  // Allow slow connections time to upload large APKs (Node's default is 5 minutes).
+  app.getHttpServer().requestTimeout = 30 * 60 * 1000;
   logger.log(`Server listening on port ${port}`);
   logger.log(`CORS origins: ${[...allowedOrigins].join(', ')}`);
 }

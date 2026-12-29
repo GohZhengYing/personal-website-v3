@@ -45,6 +45,57 @@ export class Contacts {
 }
 const ContactsSchema = SchemaFactory.createForClass(Contacts);
 
+/** A mobile app that can be tried in the browser on the /apps page. */
+@Schema({ _id: false })
+export class AppItem {
+  @Prop({ required: true, trim: true })
+  slug: string;
+
+  @Prop({ default: '', trim: true })
+  name: string;
+
+  @Prop({ default: '' })
+  tagline: string;
+
+  @Prop({ default: '' })
+  description: string;
+
+  @Prop({ default: '' })
+  icon: string;
+
+  @Prop({ default: 'cross-platform' })
+  platform: string;
+
+  @Prop({ default: '', trim: true })
+  embedUrl: string;
+
+  @Prop({ default: '', trim: true })
+  downloadUrl: string;
+
+  @Prop({ default: '', trim: true })
+  playStoreUrl: string;
+
+  @Prop({ default: '', trim: true })
+  appStoreUrl: string;
+
+  @Prop({ default: '', trim: true })
+  sourceUrl: string;
+
+  @Prop({ type: [String], default: [] })
+  skills: string[];
+
+  /** GridFS id of the uploaded APK (bucket "apks"), if one was uploaded. */
+  @Prop({ default: '' })
+  apkFileId: string;
+
+  @Prop({ default: '' })
+  apkFileName: string;
+
+  @Prop({ default: 0 })
+  apkSize: number;
+}
+const AppItemSchema = SchemaFactory.createForClass(AppItem);
+
 /** The site's content document: one per portfolio. */
 @Schema({ timestamps: true })
 export class Project {
@@ -68,6 +119,9 @@ export class Project {
 
   @Prop({ type: ContactsSchema, default: () => ({}) })
   contacts: Contacts;
+
+  @Prop({ type: [AppItemSchema], default: [] })
+  apps: AppItem[];
 }
 
 export const ProjectSchema = SchemaFactory.createForClass(Project);

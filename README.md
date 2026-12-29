@@ -15,6 +15,9 @@ document and lets the authenticated owner edit it.
 | DELETE | `/project/:id`       | JWT  | Delete a content document                       |
 | POST   | `/auth/login`        | –    | Exchange email + password for a JWT (5/min/IP)  |
 | POST   | `/auth/register`     | –    | Create an account, **only** if `ALLOW_REGISTRATION=true` |
+| GET    | `/apk/config`        | –    | Upload limits and whether Appetize is enabled   |
+| POST   | `/apk/upload`        | JWT  | Upload an APK (multipart `file`) to GridFS      |
+| GET    | `/apk/:id`           | –    | Download a stored APK                           |
 
 Request bodies are validated with `class-validator`; unknown fields are stripped.
 
@@ -45,6 +48,21 @@ To create (or re-create) your account:
 | `npm test`           | Unit tests                      |
 | `npm run test:e2e`   | HTTP tests (no database needed) |
 | `npm run lint`       | Lint and auto-fix               |
+
+## Hosting mobile apps
+
+The editor can upload an APK for each app on the site's `/apps` page:
+
+1. The APK is stored in MongoDB using **GridFS** (bucket `apks`), so it isn't limited by the
+   16 MB document size. Visitors can download it, or scan a QR code to install it.
+2. Browsers can't run APKs themselves. If `APPETIZE_API_TOKEN` is set, the APK is also sent
+   to [Appetize.io](https://appetize.io), which streams a real Android emulator into the
+   page. The returned embed URL is filled in automatically, and re-uploading updates the
+   same Appetize app.
+3. APKs that are no longer referenced (replaced or removed in the editor) are deleted
+   automatically on the next save, once they are more than 24 hours old.
+
+Keep an eye on storage: MongoDB Atlas's free tier allows 512 MB in total.
 
 ## Configuration
 
